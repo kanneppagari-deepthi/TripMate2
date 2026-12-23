@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}About &amp; Architecture – TripMate AI{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="section-tag">System Architecture</span>
+    <h1>Inside TripMate AI</h1>
+    <p>A modular, full-stack multi-agent travel planning platform built for reliability, transparency, and academic demonstration.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">LangGraph Pipeline</span>
+      <h2>Shared-State Multi-Agent Workflow</h2>
+      <p>Every request flows through four specialized nodes connected by conditional routing and PostgreSQL checkpointing.</p>
+    </div>
+
+    <div class="arch-flow card">
+      <div class="arch-node">
+        <span class="node-badge">Input</span>
+        <h3>User Request</h3>
+        <p>Natural language or validated Pydantic form</p>
+      </div>
+      <div class="arch-arrow">&rarr;</div>
+      <div class="arch-node teal">
+        <span class="node-badge">Agent 1</span>
+        <h3>Flight Research</h3>
+        <p>AviationStack API + fare analysis</p>
+      </div>
+      <div class="arch-arrow">&rarr;</div>
+      <div class="arch-node amber">
+        <span class="node-badge">Conditional Edge</span>
+        <h3>Budget Check</h3>
+        <p>Routes tight budgets (&gt;50% airfare) to budget stays</p>
+      </div>
+      <div class="arch-arrow">&rarr;</div>
+      <div class="arch-node coral">
+        <span class="node-badge">Agent 2</span>
+        <h3>Hotel Research</h3>
+        <p>Tavily Search API (affordable to luxury)</p>
+      </div>
+      <div class="arch-arrow">&rarr;</div>
+      <div class="arch-node navy">
+        <span class="node-badge">Agent 3</span>
+        <h3>Itinerary Agent</h3>
+        <p>Groq LLM day-by-day schedule</p>
+      </div>
+      <div class="arch-arrow">&rarr;</div>
+      <div class="arch-node emerald">
+        <span class="node-badge">Agent 4</span>
+        <h3>Final Response</h3>
+        <p>INR budget synthesis &amp; PostgreSQL save</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">Technology Stack</span>
+      <h2>Mandatory Production Technologies</h2>
+    </div>
+    <div class="stack-grid">
+      <div class="stack-card"><h3>Backend</h3><p>Python, FastAPI, Pydantic validation, structured REST APIs, Uvicorn ASGI server.</p></div>
+      <div class="stack-card"><h3>AI Orchestration</h3><p>LangGraph shared state &amp; conditional edges, LangChain, Groq LLM (<code>llama-3.3-70b-versatile</code>).</p></div>
+      <div class="stack-card"><h3>External APIs</h3><p>AviationStack for flight schedules &amp; Tavily Search for hotel discovery and source links.</p></div>
+      <div class="stack-card"><h3>Database</h3><p>PostgreSQL with <code>psycopg3</code> pool and <code>langgraph-checkpoint-postgres</code> for thread continuation.</p></div>
+      <div class="stack-card"><h3>Frontend</h3><p>HTML5, CSS3 responsive grid, vanilla JavaScript, Jinja2 templates, SVG budget charts.</p></div>
+      <div class="stack-card"><h3>DevOps &amp; Security</h3><p>Docker, docker-compose, <code>.env</code> secret isolation, <code>.gitignore</code>, automated Pytest suite.</p></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

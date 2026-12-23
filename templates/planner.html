@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Plan Your Trip – TripMate AI{% endblock %}
+
+{% block content %}
+<div class="planner-canvas {% if active_bg %}has-photo-bg{% endif %}" id="plannerCanvas" {% if active_bg %}style="background-image: linear-gradient(135deg, rgba(7, 19, 34, 0.72) 0%, rgba(12, 31, 53, 0.56) 50%, rgba(7, 19, 34, 0.76) 100%), url('{{ active_bg }}');"{% endif %}>
+<section class="page-hero {% if active_bg %}page-hero-transparent{% endif %}">
+  <div class="container">
+    <span class="section-tag">AI Travel Studio</span>
+    <h1>Design Your Personalized Trip</h1>
+    <p>Choose quick natural-language planning or customize every detail with validated parameters.</p>
+    <div class="backdrop-bar">
+      <span class="backdrop-label" id="backdropStatus">
+        {% if active_bg %}
+          🖼️ Active Backdrop: <strong>{{ prefill_dest or 'Selected Photo' }}</strong>
+        {% else %}
+          🖼️ Choose a destination backdrop:
+        {% endif %}
+      </span>
+      <div class="backdrop-thumbs">
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/goa-hero.jpg' %}active{% endif %}" data-bg="/static/images/goa-hero.jpg" data-name="Goa" title="Goa backdrop">
+          <img src="/static/images/goa-hero.jpg" alt="Goa" />
+        </button>
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/jaipur.jpg' %}active{% endif %}" data-bg="/static/images/jaipur.jpg" data-name="Jaipur" title="Jaipur backdrop">
+          <img src="/static/images/jaipur.jpg" alt="Jaipur" />
+        </button>
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/kerala.jpg' %}active{% endif %}" data-bg="/static/images/kerala.jpg" data-name="Kerala" title="Kerala backdrop">
+          <img src="/static/images/kerala.jpg" alt="Kerala" />
+        </button>
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/manali.jpg' %}active{% endif %}" data-bg="/static/images/manali.jpg" data-name="Manali" title="Manali backdrop">
+          <img src="/static/images/manali.jpg" alt="Manali" />
+        </button>
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/tirupati.jpg' %}active{% endif %}" data-bg="/static/images/tirupati.jpg" data-name="Tirupati" title="Tirupati backdrop">
+          <img src="/static/images/tirupati.jpg" alt="Tirupati" />
+        </button>
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/bali.jpg' %}active{% endif %}" data-bg="/static/images/bali.jpg" data-name="Bali" title="Bali backdrop">
+          <img src="/static/images/bali.jpg" alt="Bali" />
+        </button>
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/paris.jpg' %}active{% endif %}" data-bg="/static/images/paris.jpg" data-name="Paris" title="Paris backdrop">
+          <img src="/static/images/paris.jpg" alt="Paris" />
+        </button>
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/santorini.jpg' %}active{% endif %}" data-bg="/static/images/santorini.jpg" data-name="Santorini" title="Santorini backdrop">
+          <img src="/static/images/santorini.jpg" alt="Santorini" />
+        </button>
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/dubai.jpg' %}active{% endif %}" data-bg="/static/images/dubai.jpg" data-name="Dubai" title="Dubai backdrop">
+          <img src="/static/images/dubai.jpg" alt="Dubai" />
+        </button>
+        <button type="button" class="bd-thumb {% if active_bg == '/static/images/kyoto.jpg' %}active{% endif %}" data-bg="/static/images/kyoto.jpg" data-name="Kyoto" title="Kyoto backdrop">
+          <img src="/static/images/kyoto.jpg" alt="Kyoto" />
+        </button>
+        <button type="button" class="bd-clear" id="clearBackdropBtn" title="Reset background">Default</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container planner-layout">
+    <div class="planner-main">
+      <!-- Mode Toggle -->
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="structuredTab" type="button">Structured Form</button>
+        <button class="tab-btn" data-tab="naturalTab" type="button">Natural Language Prompt</button>
+      </div>
+
+      <!-- Tab 1: Structured Form -->
+      <div class="card tab-panel active" id="structuredTab">
+        <form id="travelForm" class="planner-form" novalidate>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="origin">Starting Location *</label>
+              <input type="text" id="origin" name="origin" placeholder="e.g., Hyderabad" required minlength="2" />
+            </div>
+            <div class="field">
+              <label for="destination">Destination *</label>
+              <input type="text" id="destination" name="destination" placeholder="e.g., Goa, Tirupati, Jaipur" required minlength="2" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="departure_date">Departure Date *</label>
+              <input type="date" id="departure_date" name="departure_date" required />
+            </div>
+            <div class="field">
+              <label for="return_date">Return Date *</label>
+              <input type="date" id="return_date" name="return_date" required />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="travelers">Number of Travellers *</label>
+              <input type="number" id="travelers" name="travelers" min="1" max="20" placeholder="e.g., 2" required />
+            </div>
+            <div class="field">
+              <label for="budget_inr">Total Budget (₹ INR) *</label>
+              <input type="number" id="budget_inr" name="budget_inr" min="1000" max="10000000" step="500" placeholder="e.g., 20000" required />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="accommodation_preference">Accommodation Preference</label>
+              <select id="accommodation_preference" name="accommodation_preference">
+                <option value="affordable" selected>Affordable Hotels</option>
+                <option value="budget">Budget Stay</option>
+                <option value="hostel">Hostel / Backpacker</option>
+                <option value="mid-range">Mid-Range Comfort</option>
+                <option value="boutique">Boutique Stay</option>
+                <option value="resort">Resort</option>
+                <option value="luxury">Luxury</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="travel_type">Travel Type</label>
+              <select id="travel_type" name="travel_type">
+                <option value="friends" selected>Friends</option>
+                <option value="couple">Couple</option>
+                <option value="family">Family</option>
+                <option value="solo">Solo</option>
+                <option value="adventure">Adventure</option>
+                <option value="relaxation">Relaxation</option>
+                <option value="business">Business</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="travel_preferences">Travel Preferences (select tags or type comma-separated)</label>
+            <div class="chip-group" id="prefChips">
+              <button type="button" class="chip" data-pref="beaches">Beaches</button>
+              <button type="button" class="chip" data-pref="sightseeing">Sightseeing</button>
+              <button type="button" class="chip" data-pref="food">Local Food</button>
+              <button type="button" class="chip" data-pref="heritage">Heritage</button>
+              <button type="button" class="chip" data-pref="adventure">Adventure</button>
+              <button type="button" class="chip" data-pref="nature">Nature</button>
+              <button type="button" class="chip" data-pref="nightlife">Nightlife</button>
+              <button type="button" class="chip" data-pref="shopping">Shopping</button>
+              <button type="button" class="chip" data-pref="relaxation">Relaxation</button>
+            </div>
+            <input type="text" id="travel_preferences" name="travel_preferences" placeholder="e.g., beaches, sightseeing, local food" />
+          </div>
+
+          <div class="field">
+            <label for="budget_tier">Exploration Budget Level</label>
+            <select id="budget_tier" name="budget_tier">
+              <option value="low">Low — Main Place Only (e.g., Main Temple / Main Beach)</option>
+              <option value="medium" selected>Medium — Main + Surrounding Main Places</option>
+              <option value="high">High — Main + All Surrounding Places &amp; Hidden Gems</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="natural_language_prompt">Extra Notes (Optional)</label>
+            <textarea id="natural_language_prompt" name="natural_language_prompt" rows="2" placeholder="Any special requests like vegetarian food, avoiding long hikes, or sunset viewpoints..."></textarea>
+          </div>
+
+          <div id="formError" class="inline-error" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">Generate Multi-Agent Plan &rarr;</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tab 2: Natural Language Prompt -->
+      <div class="card tab-panel" id="naturalTab">
+        <form id="plannerNaturalForm" class="planner-form">
+          <div class="field">
+            <label for="nlPromptInput">Describe Your Trip in Natural Language</label>
+            <textarea id="nlPromptInput" rows="5" placeholder="I want to travel from Hyderabad to Goa for 4 days with a budget of ₹20,000 for 2 people. I prefer beaches, sightseeing and affordable hotels." required></textarea>
+          </div>
+          <div class="sample-prompts">
+            <span>Quick examples:</span>
+            <button type="button" class="chip sample-nl" data-text="I want to travel from Hyderabad to Goa for 4 days with a budget of ₹20,000 for 2 people. I prefer beaches, sightseeing and affordable hotels.">Hyderabad &rarr; Goa</button>
+            <button type="button" class="chip sample-nl" data-text="Plan a 3 day family trip from Delhi to Jaipur under ₹18,000 for 3 people focused on heritage, forts, local food and budget stays.">Delhi &rarr; Jaipur</button>
+            <button type="button" class="chip sample-nl" data-text="Solo adventure trip from Bengaluru to Manali for 4 days with a budget of ₹22,000 preferring mountains, trekking and hostels.">Bengaluru &rarr; Manali</button>
+          </div>
+          <div id="nlError" class="inline-error" role="alert"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent btn-lg">Parse &amp; Plan with AI Agents &rarr;</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="planner-sidebar">
+      <div class="card sidebar-card">
+        <h3>Workflow Status</h3>
+        <ul class="mini-checklist">
+          <li>
+            <span class="dot {% if integrations.groq_configured %}live{% else %}mock{% endif %}"></span>
+            <span><strong>Groq LLM:</strong> {{ 'Connected' if integrations.groq_configured else 'Offline template fallback' }}</span>
+          </li>
+          <li>
+            <span class="dot {% if integrations.aviationstack_configured %}live{% else %}mock{% endif %}"></span>
+            <span><strong>AviationStack:</strong> {{ 'Live schedules' if integrations.aviationstack_configured else 'Mock flight adapter' }}</span>
+          </li>
+          <li>
+            <span class="dot {% if integrations.tavily_configured %}live{% else %}mock{% endif %}"></span>
+            <span><strong>Tavily Search:</strong> {{ 'Live hotel links' if integrations.tavily_configured else 'Mock hotel catalogue' }}</span>
+          </li>
+          <li>
+            <span class="dot {% if db_connected %}live{% else %}mock{% endif %}"></span>
+            <span><strong>PostgreSQL:</strong> {{ 'Connected + PostgresSaver' if db_connected else 'In-memory fallback' }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card sidebar-card">
+        <h3>Recent Trip Sessions</h3>
+        {% if recent_trips %}
+          <ul class="history-list">
+            {% for trip in recent_trips %}
+              <li>
+                <a href="/results/{{ trip.thread_id }}">
+                  <div class="history-route">{{ trip.origin }} &rarr; {{ trip.destination }}</div>
+                  <div class="history-meta">
+                    <span>₹{{ "{:,.0f}".format(trip.total_estimated_inr) }}</span>
+                    <span class="mini-badge {{ trip.overall_data_source }}">{{ trip.overall_data_source }}</span>
+                  </div>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No trips generated yet. Submit the form to create your first checkpointed session!</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,489 @@
+{% extends "base.html" %}
+{% block title %}
+  {% if plan %}{{ plan.final_recommendation.headline }} – TripMate AI{% else %}Results Dashboard – TripMate AI{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if not plan %}
+<section class="section">
+  <div class="container empty-state card">
+    <div class="empty-icon">🧭</div>
+    <h1>No Travel Plan Generated Yet</h1>
+    <p>Enter a natural-language travel request or fill the structured form to see your full multi-agent dashboard.</p>
+    <a href="/planner" class="btn btn-primary btn-lg">Create Your First Plan &rarr;</a>
+  </div>
+</section>
+{% else %}
+{% set b = plan.final_recommendation.budget_breakdown %}
+
+<!-- 1. Trip Overview Header -->
+<section class="results-header">
+  <div class="container">
+    <div class="results-topbar">
+      <div class="badge-row">
+        <span class="source-badge {{ plan.overall_data_source }}">
+          {% if plan.overall_data_source == 'live' %}
+            LIVE API DATA
+          {% elif plan.overall_data_source == 'hybrid' %}
+            HYBRID (LIVE + MOCK)
+          {% else %}
+            MOCK / DEMO DATA
+          {% endif %}
+        </span>
+        <span class="source-badge neutral">
+          Storage: {{ 'PostgreSQL' if plan.persistence_mode == 'postgresql' else 'In-Memory Fallback' }}
+        </span>
+        <span class="source-badge neutral">
+          Thread: {{ plan.thread_id[:8] }}&hellip;
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost-light btn-sm" onclick="window.print()">Print / Save PDF</button>
+        <a href="/planner" class="btn btn-accent btn-sm">+ Plan Another Trip</a>
+      </div>
+    </div>
+
+    <h1>{{ plan.final_recommendation.headline }}</h1>
+    <p class="results-overview-text">{{ plan.final_recommendation.overview }}</p>
+
+    <div class="overview-stats">
+      <div class="stat-box">
+        <span class="stat-label">Route</span>
+        <strong>{{ plan.request.origin }} &rarr; {{ plan.request.destination }}</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Dates</span>
+        <strong>{{ plan.request.departure_date }} to {{ plan.request.return_date }}</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Duration &amp; Group</span>
+        <strong>{{ plan.duration_days }} Days &bull; {{ plan.request.travelers }} Traveller{{ 's' if plan.request.travelers > 1 else '' }}</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Estimated Total</span>
+        <strong class="{% if b.within_budget %}text-mint{% else %}text-amber{% endif %}">
+          ₹{{ "{:,.0f}".format(b.total_estimated_inr) }}
+          <small>/ ₹{{ "{:,.0f}".format(b.user_budget_inr) }} budget</small>
+        </strong>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section results-body">
+  <div class="container">
+    {% if plan.warnings %}
+      <div class="alert-banner warning">
+        <strong>Transparency &amp; Data Notice</strong>
+        <ul>
+          {% for warning in plan.warnings %}
+            <li>{{ warning }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <!-- Section Jump Nav -->
+    <nav class="section-pills" aria-label="Dashboard sections">
+      <a href="#flights">Flights, Train &amp; Bus</a>
+      <a href="#hotels">Hotels</a>
+      <a href="#itinerary">Itinerary</a>
+      <a href="#budget">Budget &amp; Chart</a>
+      <a href="#activities">Activities</a>
+      <a href="#recommendations">Final AI Advice</a>
+      <a href="#refine">Continue Thread</a>
+    </nav>
+
+    <!-- 2. Transportation Information (Flights, Trains & Buses) -->
+    <section id="flights" class="dash-section">
+      <div class="dash-section-head">
+        <div>
+          <span class="section-tag">Agent 1 &bull; Flights, Trains &amp; Buses</span>
+          <h2>Transportation ({{ plan.request.origin }} &rarr; {{ plan.request.destination }})</h2>
+        </div>
+        <span class="source-badge {{ plan.flight_research.data_source }}">
+          {{ 'LIVE FLIGHTS' if plan.flight_research.data_source == 'live' else 'MOCK DATA' }}
+        </span>
+      </div>
+      <p class="section-summary">{{ plan.flight_research.summary }}</p>
+      {% if plan.flight_research.api_status_note %}
+        <p class="api-note">{{ plan.flight_research.api_status_note }}</p>
+      {% endif %}
+
+      <div class="transport-subsection">
+        <h3 class="transport-heading">✈️ Flights ({{ plan.flight_research.origin_iata }} &rarr; {{ plan.flight_research.destination_iata }})</h3>
+        <div class="flight-grid">
+          {% for f in plan.flight_research.flights %}
+            <article class="flight-card">
+              <div class="flight-card-top">
+                <div>
+                  <h3>{{ f.airline }}</h3>
+                  <span class="flight-no">{{ f.flight_number }}</span>
+                </div>
+                <span class="status-tag">{{ f.status }}</span>
+              </div>
+              <div class="flight-route">
+                <div>
+                  <strong>{{ f.departure_iata }}</strong>
+                  <span>{{ f.departure_time }}</span>
+                  <small>{{ f.departure_airport }}</small>
+                </div>
+                <div class="route-line">
+                  <span class="duration">{{ f.duration or 'Direct' }}</span>
+                  <div class="line"></div>
+                </div>
+                <div class="align-right">
+                  <strong>{{ f.arrival_iata }}</strong>
+                  <span>{{ f.arrival_time }}</span>
+                  <small>{{ f.arrival_airport }}</small>
+                </div>
+              </div>
+              <div class="flight-footer">
+                <span class="muted">{{ f.notes or 'Indicative economy fare estimate' }}</span>
+                <strong class="fare">₹{{ "{:,.0f}".format(f.estimated_price_per_person_inr) }} <small>/ person one-way</small></strong>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if surface_transport and surface_transport.trains %}
+        <div class="transport-subsection">
+          <div class="transport-subhead">
+            <h3 class="transport-heading">🚆 Train Options</h3>
+            <span class="source-badge mock">INDICATIVE / MOCK</span>
+          </div>
+          <div class="flight-grid">
+            {% for t in surface_transport.trains %}
+              <article class="flight-card transport-card train-card">
+                <div class="flight-card-top">
+                  <div>
+                    <h3>{{ t.name }}</h3>
+                    <span class="flight-no">Train #{{ t.number }} &bull; {{ t.travel_class }}</span>
+                  </div>
+                  <span class="status-tag train">Rail</span>
+                </div>
+                <div class="flight-route">
+                  <div>
+                    <strong>DEP</strong>
+                    <span>{{ t.departure_time }}</span>
+                    <small>{{ t.departure_station }}</small>
+                  </div>
+                  <div class="route-line">
+                    <span class="duration">{{ t.duration }}</span>
+                    <div class="line"></div>
+                  </div>
+                  <div class="align-right">
+                    <strong>ARR</strong>
+                    <span>{{ t.arrival_time }}</span>
+                    <small>{{ t.arrival_station }}</small>
+                  </div>
+                </div>
+                <div class="flight-footer">
+                  <span class="muted">{{ t.note }}</span>
+                  <strong class="fare">₹{{ "{:,.0f}".format(t.fare_inr) }} <small>/ person one-way</small></strong>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if surface_transport and surface_transport.buses %}
+        <div class="transport-subsection">
+          <div class="transport-subhead">
+            <h3 class="transport-heading">🚌 Bus Options</h3>
+            <span class="source-badge mock">INDICATIVE / MOCK</span>
+          </div>
+          <div class="flight-grid">
+            {% for b_opt in surface_transport.buses %}
+              <article class="flight-card transport-card bus-card">
+                <div class="flight-card-top">
+                  <div>
+                    <h3>{{ b_opt.operator }}</h3>
+                    <span class="flight-no">{{ b_opt.service_type }}</span>
+                  </div>
+                  <span class="status-tag bus">Coach / Bus</span>
+                </div>
+                <div class="flight-route">
+                  <div>
+                    <strong>DEP</strong>
+                    <span>{{ b_opt.departure_time }}</span>
+                    <small>{{ b_opt.boarding }}</small>
+                  </div>
+                  <div class="route-line">
+                    <span class="duration">{{ b_opt.duration }}</span>
+                    <div class="line"></div>
+                  </div>
+                  <div class="align-right">
+                    <strong>ARR</strong>
+                    <span>{{ b_opt.arrival_time }}</span>
+                    <small>{{ b_opt.drop_off }}</small>
+                  </div>
+                </div>
+                <div class="flight-footer">
+                  <span class="muted">{{ b_opt.note }}</span>
+                  <strong class="fare">₹{{ "{:,.0f}".format(b_opt.fare_inr) }} <small>/ person one-way</small></strong>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- 3. Hotel Recommendations -->
+    <section id="hotels" class="dash-section">
+      <div class="dash-section-head">
+        <div>
+          <span class="section-tag">Agent 2 &bull; Tavily Search</span>
+          <h2>Hotel Recommendations</h2>
+        </div>
+        <span class="source-badge {{ plan.hotel_research.data_source }}">
+          {{ 'LIVE' if plan.hotel_research.data_source == 'live' else 'MOCK DATA' }}
+        </span>
+      </div>
+      <p class="section-summary">{{ plan.hotel_research.summary }}</p>
+      {% if plan.hotel_research.api_status_note %}
+        <p class="api-note">{{ plan.hotel_research.api_status_note }}</p>
+      {% endif %}
+
+      <div class="hotel-grid">
+        {% for h in plan.hotel_research.hotels %}
+          {% set is_rec = plan.hotel_research.recommended_stay and h.name == plan.hotel_research.recommended_stay.name %}
+          <article class="hotel-card {% if is_rec %}recommended{% endif %}">
+            {% if is_rec %}
+              <div class="rec-ribbon">Recommended Pick</div>
+            {% endif %}
+            <div class="hotel-tier {{ h.tier }}">{{ h.tier }}</div>
+            <h3>{{ h.name }}</h3>
+            <p class="hotel-location">📍 {{ h.location }}</p>
+            <div class="hotel-price">
+              <strong>₹{{ "{:,.0f}".format(h.estimated_price_per_night_inr) }}</strong>
+              <span>/ night (est.)</span>
+            </div>
+            <ul class="hotel-highlights">
+              {% for item in h.highlights %}
+                <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+            <div class="hotel-footer">
+              <span class="muted">{{ h.rating_note }}</span>
+              {% if h.source_url %}
+                <a href="{{ h.source_url }}" target="_blank" rel="noopener noreferrer" class="source-link">View Source &rarr;</a>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 4. Day-Wise Itinerary -->
+    <section id="itinerary" class="dash-section">
+      <div class="dash-section-head">
+        <div>
+          <span class="section-tag">Agent 3 &bull; Groq LLM / Planner</span>
+          <h2>Day-Wise Itinerary</h2>
+        </div>
+        <span class="source-badge {{ plan.itinerary.data_source }}">
+          {{ 'LIVE AI' if plan.itinerary.data_source == 'live' else 'MOCK TEMPLATE' }}
+        </span>
+      </div>
+      <p class="section-summary">{{ plan.itinerary.summary }}</p>
+
+      <div class="itinerary-list">
+        {% for day in plan.itinerary.days %}
+          <article class="day-card">
+            <div class="day-head">
+              <div>
+                <span class="day-pill">Day {{ day.day_number }} &bull; {{ day.date_label }}</span>
+                <h3>{{ day.theme }}</h3>
+              </div>
+              <div class="day-cost">
+                <span>Est. Day Spend</span>
+                <strong>₹{{ "{:,.0f}".format(day.day_total_inr) }}</strong>
+              </div>
+            </div>
+            <div class="slots-grid">
+              {% for slot in day.activities %}
+                <div class="slot-item {{ slot.time_of_day|lower }}">
+                  <div class="slot-time">{{ slot.time_of_day }}</div>
+                  <h4>{{ slot.title }}</h4>
+                  <p>{{ slot.description }}</p>
+                  <div class="slot-meta">
+                    <span>📍 {{ slot.location }}</span>
+                    <span>Activity: ₹{{ "{:,.0f}".format(slot.estimated_cost_inr) }} &bull; Transit: ₹{{ "{:,.0f}".format(slot.transport_cost_inr) }}</span>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+            <div class="day-foot">
+              <span>Estimated meals for Day {{ day.day_number }}: <strong>₹{{ "{:,.0f}".format(day.day_food_estimate_inr) }}</strong></span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 5. Estimated Travel Expenses & Interactive Budget Chart -->
+    <section id="budget" class="dash-section">
+      <div class="dash-section-head">
+        <div>
+          <span class="section-tag">Agent 4 &bull; INR Expense Breakdown</span>
+          <h2>Estimated Travel Expenses</h2>
+        </div>
+        <span class="source-badge {{ 'live' if b.within_budget else 'mock' }}">
+          {% if b.within_budget %}
+            Within Budget (+₹{{ "{:,.0f}".format(b.budget_difference_inr) }} left)
+          {% else %}
+            ₹{{ "{:,.0f}".format(b.budget_difference_inr|abs) }} Over Target
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="budget-grid card">
+        <div class="chart-panel">
+          <div id="budgetDonut"
+               data-flights="{{ b.flights_inr }}"
+               data-accommodation="{{ b.accommodation_inr }}"
+               data-activities="{{ b.activities_inr }}"
+               data-transport="{{ b.local_transport_inr }}"
+               data-food="{{ b.food_dining_inr }}"
+               data-contingency="{{ b.contingency_inr }}"
+               data-total="{{ b.total_estimated_inr }}">
+          </div>
+        </div>
+
+        <div class="budget-table-wrap">
+          <table class="budget-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Share</th>
+                <th class="align-right">Estimated (INR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% set denom = b.total_estimated_inr if b.total_estimated_inr > 0 else 1 %}
+              {% set rows = [
+                ('Flights (Round-Trip Est.)', b.flights_inr, '#0f2942'),
+                ('Accommodation', b.accommodation_inr, '#0ea5a4'),
+                ('Food & Dining', b.food_dining_inr, '#f97316'),
+                ('Activities & Entry Fees', b.activities_inr, '#6366f1'),
+                ('Local Transportation', b.local_transport_inr, '#eab308'),
+                ('Contingency Buffer (5%)', b.contingency_inr, '#64748b')
+              ] %}
+              {% for label, amount, color in rows %}
+                <tr>
+                  <td><span class="swatch" style="background: {{ color }};"></span>{{ label }}</td>
+                  <td>
+                    <div class="bar-track">
+                      <div class="bar-fill" style="width: {{ ((amount / denom) * 100)|round(1) }}%; background: {{ color }};"></div>
+                    </div>
+                  </td>
+                  <td class="align-right"><strong>₹{{ "{:,.0f}".format(amount) }}</strong></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2">Total Estimated Expenses</td>
+                <td class="align-right"><strong>₹{{ "{:,.0f}".format(b.total_estimated_inr) }}</strong></td>
+              </tr>
+              <tr>
+                <td colspan="2">Your Target Budget</td>
+                <td class="align-right">₹{{ "{:,.0f}".format(b.user_budget_inr) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <p class="budget-opt-note {% if b.within_budget %}good{% else %}warn{% endif %}">
+            {{ plan.final_recommendation.budget_optimization_note }}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Recommended Activities -->
+    <section id="activities" class="dash-section">
+      <div class="dash-section-head">
+        <div>
+          <span class="section-tag">Curated Highlights</span>
+          <h2>Recommended Activities</h2>
+        </div>
+      </div>
+      <div class="activity-chips">
+        {% for act in plan.itinerary.recommended_activities %}
+          <span class="activity-pill">✓ {{ act }}</span>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 7. Final AI Recommendations -->
+    <section id="recommendations" class="dash-section">
+      <div class="dash-section-head">
+        <div>
+          <span class="section-tag">Agent 4 &bull; Executive Synthesis</span>
+          <h2>Final AI Recommendations</h2>
+        </div>
+      </div>
+      <div class="rec-grid">
+        <div class="card rec-main">
+          <h3>Complete Travel Guidance</h3>
+          <p class="narrative">{{ plan.final_recommendation.complete_narrative }}</p>
+        </div>
+        <div class="card">
+          <h3>Smart Travel Tips</h3>
+          <ul class="bullet-list">
+            {% for tip in plan.final_recommendation.key_tips %}
+              <li>{{ tip }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Packing Essentials</h3>
+          <ul class="bullet-list">
+            {% for item in plan.final_recommendation.packing_suggestions %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Continue Planning Thread (LangGraph Checkpoint Demo) -->
+    <section id="refine" class="dash-section">
+      <div class="card refine-card">
+        <div>
+          <span class="section-tag">LangGraph Session Continuation</span>
+          <h2>Refine This Travel Plan</h2>
+          <p>Thread ID <code>{{ plan.thread_id }}</code> is checkpointed via <strong>{{ plan.checkpoint_backend }}</strong>. Send a follow-up request to re-run and refine the itinerary within the same session.</p>
+        </div>
+        <form id="continueForm" data-thread-id="{{ plan.thread_id }}" class="refine-form">
+          <input type="text" id="followUpInput" placeholder="e.g., Make Day 2 more relaxed with cafes and vegetarian restaurants" required minlength="3" />
+          <button type="submit" class="btn btn-primary">Update Plan &rarr;</button>
+        </form>
+        <div id="continueError" class="inline-error" role="alert"></div>
+      </div>
+    </section>
+
+    <!-- Conversation Log -->
+    {% if plan.conversation_history %}
+      <section class="dash-section">
+        <details class="card log-details">
+          <summary>View Multi-Agent Execution Log ({{ plan.conversation_history|length }} messages)</summary>
+          <div class="log-list">
+            {% for entry in plan.conversation_history %}
+              <div class="log-item">
+                <span class="log-role">{{ entry.role }}</span>
+                <p>{{ entry.content }}</p>
+              </div>
+            {% endfor %}
+          </div>
+        </details>
+      </section>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

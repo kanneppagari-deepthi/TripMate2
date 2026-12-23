@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Contact &amp; Feedback – TripMate AI{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="section-tag">Traveler Feedback &amp; Support</span>
+    <h1>Contact &amp; Feedback</h1>
+    <p>Share your travel experience, suggestions, or questions — your message is forwarded directly to our live Traveler Feedback feed.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container contact-layout">
+    <div class="card">
+      <h2>Send Feedback / Message</h2>
+      <form id="contactForm" class="planner-form">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="cName">Full Name *</label>
+            <input type="text" id="cName" required minlength="2" placeholder="e.g., Ananya Sharma" />
+          </div>
+          <div class="field">
+            <label for="cEmail">Email Address *</label>
+            <input type="email" id="cEmail" required placeholder="e.g., you@example.com" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cSubject">Feedback Topic / Subject *</label>
+          <input type="text" id="cSubject" required minlength="3" placeholder="e.g., Trip Experience or Suggestion" />
+        </div>
+        <div class="field">
+          <label for="cMessage">Your Feedback *</label>
+          <textarea id="cMessage" rows="5" required minlength="10" placeholder="Share what you liked or what we can improve..."></textarea>
+        </div>
+        <div id="contactStatus" class="form-status" role="status"></div>
+        <button type="submit" class="btn btn-primary btn-lg">Send Feedback &rarr;</button>
+      </form>
+
+      <!-- Live Forwarded Feedback Feed -->
+      <div class="feedback-feed-wrap">
+        <h3>Forwarded Traveler Feedback</h3>
+        <div class="feedback-list" id="feedbackFeed">
+          {% if feedback_list %}
+            {% for fb in feedback_list %}
+              <article class="feedback-item">
+                <div class="feedback-item-head">
+                  <strong>{{ fb.name }}</strong>
+                  <span class="feedback-topic">{{ fb.subject }}</span>
+                </div>
+                <p>{{ fb.message }}</p>
+              </article>
+            {% endfor %}
+          {% else %}
+            <p class="muted" id="feedbackEmptyNote">No feedback submitted yet. Be the first to share your thoughts!</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <aside class="contact-info">
+      <div class="card">
+        <h3>Project Details</h3>
+        <ul class="info-list">
+          <li><strong>Project:</strong> TripMate AI</li>
+          <li><strong>Category:</strong> Multi-Agent AI &amp; Full-Stack Web App</li>
+          <li><strong>API Docs:</strong> <a href="/docs" target="_blank" rel="noopener">Swagger UI (/docs)</a></li>
+          <li><strong>Health Check:</strong> <a href="/health" target="_blank" rel="noopener">System Status (/health)</a></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Privacy &amp; Security</h3>
+        <p class="muted">Your email address stays private on the server and is never displayed in the public feedback feed. API credentials remain isolated in <code>.env</code>.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

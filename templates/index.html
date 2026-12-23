@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}TripMate AI – Intelligent Multi-Agent Travel Planning{% endblock %}
+
+{% block content %}
+<!-- 1. Upgraded Ultra-Attractive Hero Section -->
+<section class="hero hero-upgraded" id="heroStage">
+  <div class="hero-bg" id="heroBgLayer" style="background-image: url('{{ url_for('static', path='images/goa-hero.jpg') }}');"></div>
+  <div class="hero-overlay hero-overlay-rich"></div>
+  <div class="hero-orbs" aria-hidden="true">
+    <div class="hero-orb orb-1"></div>
+    <div class="hero-orb orb-2"></div>
+    <div class="hero-orb orb-3"></div>
+  </div>
+
+  <div class="container hero-split">
+    <!-- Left Headline + Glass Prompt Studio -->
+    <div class="hero-content">
+      <span class="eyebrow">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        Multi-Agent AI &bull; Flights, Trains &amp; Buses &bull; INR Budgets
+      </span>
+      <h1>
+        Craft <span class="hero-highlight">Unforgettable</span><br />
+        Trips in Seconds
+      </h1>
+      <p class="hero-subtitle">
+        Describe your getaway in plain English or click any destination photo to plan with it live behind your studio.
+        Four coordinated AI agents deliver flights, trains, buses, stays, itineraries &amp; exact INR budgets.
+      </p>
+
+      <form class="hero-prompt-box hero-prompt-glass" id="heroNaturalForm">
+        <textarea
+          id="heroPromptInput"
+          rows="2"
+          placeholder="I want to travel from Hyderabad to Goa for 4 days with a budget of ₹20,000 for 2 people. I prefer beaches, sightseeing and affordable hotels."
+          required
+        ></textarea>
+        <div class="hero-prompt-actions">
+          <div class="quick-prompts">
+            <button type="button" class="quick-pill" id="fillExampleBtn" data-bg="/static/images/goa-hero.jpg" data-prompt="I want to travel from Hyderabad to Goa for 4 days with a budget of ₹20,000 for 2 people. I prefer beaches, sightseeing and affordable hotels.">🏖️ Goa</button>
+            <button type="button" class="quick-pill" data-bg="/static/images/jaipur.jpg" data-prompt="Plan a 3 day family trip from Delhi to Jaipur under ₹18,000 for 3 people focused on heritage, forts, local food and budget stays.">🏰 Jaipur</button>
+            <button type="button" class="quick-pill" data-bg="/static/images/kerala.jpg" data-prompt="Relaxing 4 day couple trip from Chennai to Kerala with a budget of ₹25,000 preferring backwaters, houseboats and nature.">🌴 Kerala</button>
+            <button type="button" class="quick-pill" data-bg="/static/images/manali.jpg" data-prompt="Solo adventure trip from Bengaluru to Manali for 4 days with a budget of ₹22,000 preferring mountains, trekking and hostels.">🏔️ Manali</button>
+          </div>
+          <button type="submit" class="btn btn-accent btn-shimmer">Plan My Trip &rarr;</button>
+        </div>
+        <div id="heroError" class="inline-error" role="alert"></div>
+      </form>
+
+      <div class="hero-metrics">
+        <div class="hero-metric-card"><strong>4 Agents</strong><span>Coordinated Pipeline</span></div>
+        <div class="hero-metric-card"><strong>40+ Places</strong><span>World &amp; India Atlas</span></div>
+        <div class="hero-metric-card"><strong>Air/Rail/Bus</strong><span>All Transit Modes</span></div>
+        <div class="hero-metric-card"><strong>User &amp; Admin</strong><span>Secure Auth Login</span></div>
+      </div>
+    </div>
+
+    <!-- Right Interactive Photo Showcase (click any image to open Planner with that background!) -->
+    <div class="hero-gallery" aria-label="Featured destinations showcase">
+      <a href="/planner?dest=Goa&budget=20000&prefs=beaches,sightseeing&bg=/static/images/goa-hero.jpg"
+         class="hero-float-card hfc-1" data-hero-bg="/static/images/goa-hero.jpg">
+        <img src="/static/images/goa-hero.jpg" alt="Goa beach sunset" />
+        <div class="hfc-caption">
+          <span class="hfc-pill">🏖️ Beach Escape</span>
+          <strong>Goa</strong>
+          <small>From ₹20,000 &bull; 4.8 ★</small>
+        </div>
+      </a>
+      <a href="/planner?dest=Jaipur&budget=18000&prefs=heritage,sightseeing,food&bg=/static/images/jaipur.jpg"
+         class="hero-float-card hfc-2" data-hero-bg="/static/images/jaipur.jpg">
+        <img src="/static/images/jaipur.jpg" alt="Jaipur royal palace" />
+        <div class="hfc-caption">
+          <span class="hfc-pill">🏰 Royal Heritage</span>
+          <strong>Jaipur</strong>
+          <small>From ₹18,000 &bull; 4.7 ★</small>
+        </div>
+      </a>
+      <a href="/planner?dest=Kerala&budget=25000&prefs=backwaters,nature,relaxation&bg=/static/images/kerala.jpg"
+         class="hero-float-card hfc-3" data-hero-bg="/static/images/kerala.jpg">
+        <img src="/static/images/kerala.jpg" alt="Kerala backwaters houseboat" />
+        <div class="hfc-caption">
+          <span class="hfc-pill">🌴 Backwaters</span>
+          <strong>Kerala</strong>
+          <small>From ₹25,000 &bull; 4.9 ★</small>
+        </div>
+      </a>
+      <a href="/planner?dest=Manali&budget=22000&prefs=mountains,adventure,nature&bg=/static/images/manali.jpg"
+         class="hero-float-card hfc-4" data-hero-bg="/static/images/manali.jpg">
+        <img src="/static/images/manali.jpg" alt="Manali snow peaks" />
+        <div class="hfc-caption">
+          <span class="hfc-pill">🏔️ Alpine Peaks</span>
+          <strong>Manali</strong>
+          <small>From ₹22,000 &bull; 4.8 ★</small>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Distinct Home Highlights (click Dashboard in left sidebar for the full dark Bento Dashboard!) -->
+<section class="section">
+  <div class="container">
+    <div class="section-header reveal">
+      <span class="section-tag">How It Works</span>
+      <h2>One Prompt, Four Specialist Agents</h2>
+      <p>LangGraph orchestrates your trip through a stateful workflow with automatic budget-tight routing and session memory.</p>
+    </div>
+
+    <div class="agent-grid">
+      <article class="feature-card reveal">
+        <div class="feature-icon teal">01</div>
+        <h3>Flight, Train &amp; Bus Agent</h3>
+        <p>Queries AviationStack for flights and pairs them with indicative train and bus options so you can pick the best fare.</p>
+        <span class="feature-meta">Multi-Modal Transit</span>
+      </article>
+      <article class="feature-card reveal">
+        <div class="feature-icon coral">02</div>
+        <h3>Hotel Research Agent</h3>
+        <p>Uses Tavily Search to uncover affordable, mid-range, and premium stays with nightly INR estimates and links.</p>
+        <span class="feature-meta">Tavily Search</span>
+      </article>
+      <article class="feature-card reveal">
+        <div class="feature-icon navy">03</div>
+        <h3>Itinerary Agent</h3>
+        <p>Curates balanced Morning, Afternoon, and Evening plans tailored to your dates, group type, and interests.</p>
+        <span class="feature-meta">Groq LLM</span>
+      </article>
+      <article class="feature-card reveal">
+        <div class="feature-icon emerald">04</div>
+        <h3>Final Response Agent</h3>
+        <p>Unifies every detail, calculates total INR costs with a 5% buffer, and delivers practical travel advice.</p>
+        <span class="feature-meta">INR Synthesis</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Curated Indian Getaways (each image opens Planner with clicked background!) -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header row-header reveal">
+      <div>
+        <span class="section-tag">Handpicked Escapes</span>
+        <h2>Curated Indian Getaways</h2>
+      </div>
+      <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+        <a href="/explore" class="btn btn-primary">Explore World &amp; States &rarr;</a>
+        <a href="/planner" class="btn btn-outline">Open Travel Studio</a>
+      </div>
+    </div>
+
+    <div class="destination-grid">
+      <a href="/planner?dest=Goa&budget=20000&prefs=beaches,sightseeing&bg=/static/images/goa-hero.jpg" class="dest-card reveal">
+        <span class="dest-badge-top">Beaches &amp; Sunsets</span>
+        <img src="{{ url_for('static', path='images/goa-hero.jpg') }}" alt="Golden hour beach in Goa" loading="lazy" />
+        <div class="dest-body">
+          <div class="dest-meta">
+            <h3>Goa</h3>
+            <span class="price-tag">From ₹20,000</span>
+          </div>
+          <p>Sun-drenched shorelines, Portuguese lanes, coastal forts &amp; vibrant beach shacks.</p>
+        </div>
+      </a>
+
+      <a href="/planner?dest=Jaipur&budget=18000&prefs=heritage,sightseeing,food&bg=/static/images/jaipur.jpg" class="dest-card reveal">
+        <span class="dest-badge-top">Royal Heritage</span>
+        <img src="{{ url_for('static', path='images/jaipur.jpg') }}" alt="Hawa Mahal in Jaipur, Rajasthan" loading="lazy" />
+        <div class="dest-body">
+          <div class="dest-meta">
+            <h3>Jaipur</h3>
+            <span class="price-tag">From ₹18,000</span>
+          </div>
+          <p>Majestic forts, pink sandstone palaces, colorful bazaars &amp; Rajasthani feasts.</p>
+        </div>
+      </a>
+
+      <a href="/planner?dest=Kerala&budget=25000&prefs=backwaters,nature,relaxation&bg=/static/images/kerala.jpg" class="dest-card reveal">
+        <span class="dest-badge-top">Serene Escape</span>
+        <img src="{{ url_for('static', path='images/kerala.jpg') }}" alt="Houseboat in Kerala backwaters" loading="lazy" />
+        <div class="dest-body">
+          <div class="dest-meta">
+            <h3>Kerala</h3>
+            <span class="price-tag">From ₹25,000</span>
+          </div>
+          <p>Emerald backwaters, traditional houseboats, Fort Kochi art &amp; spice trails.</p>
+        </div>
+      </a>
+
+      <a href="/planner?dest=Manali&budget=22000&prefs=mountains,adventure,nature&bg=/static/images/manali.jpg" class="dest-card reveal">
+        <span class="dest-badge-top">Alpine Adventure</span>
+        <img src="{{ url_for('static', path='images/manali.jpg') }}" alt="Snow-capped mountains in Manali" loading="lazy" />
+        <div class="dest-body">
+          <div class="dest-meta">
+            <h3>Manali</h3>
+            <span class="price-tag">From ₹22,000</span>
+          </div>
+          <p>Snow peaks, Solang Valley vistas, pine-forested cafes &amp; crisp mountain air.</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Value Strip -->
+<section class="section">
+  <div class="container">
+    <div class="value-strip">
+      <article class="value-card reveal">
+        <div class="value-emoji" aria-hidden="true">🎯</div>
+        <h3>Budget-First Intelligence</h3>
+        <p>When flights cross 50% of your budget, LangGraph automatically shifts the Hotel Agent toward high-value affordable stays.</p>
+      </article>
+      <article class="value-card reveal">
+        <div class="value-emoji" aria-hidden="true">🔁</div>
+        <h3>Live Thread Continuation</h3>
+        <p>Ask follow-up tweaks like &ldquo;more vegetarian cafes&rdquo; or &ldquo;slower Day 2&rdquo; without losing your trip context.</p>
+      </article>
+      <article class="value-card reveal">
+        <div class="value-emoji" aria-hidden="true">🛡️</div>
+        <h3>Secure User &amp; Admin Auth</h3>
+        <p>Role-based Login &amp; Sign Up with PBKDF2 password hashing, saved favorites, and a protected Admin Console.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 6. CTA Banner -->
+<section class="section" style="padding-top: 0;">
+  <div class="container cta-banner reveal">
+    <div>
+      <h2>Ready to design your next getaway?</h2>
+      <p>Use our natural-language prompt, click any photo, or open the interactive Travel Studio to generate a complete INR-budgeted itinerary.</p>
+    </div>
+    <div class="cta-actions">
+      <a href="/planner" class="btn btn-accent btn-lg">Launch Travel Studio</a>
+      <a href="/login" class="btn btn-ghost-light btn-lg">User / Admin Login</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

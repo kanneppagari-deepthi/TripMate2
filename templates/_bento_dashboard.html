@@ -1,0 +1,213 @@
+<!-- Dark-Indigo Bento Travel Dashboard (TipTrip-inspired; unified single left sidebar from base layout) -->
+<div class="bento-shell bento-no-inner-rail" id="bentoDashboard" data-theme="dark">
+  <!-- Center Main Stage -->
+  <div class="bento-main">
+    <!-- Top Controls Row (with Quick Favorites & Theme Toggle since global sidebar handles navigation) -->
+    <div class="bento-search-row">
+      <form class="bento-search-box" id="bentoSearchForm">
+        <span class="bento-search-ico" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input type="text" id="bentoSearchInput" placeholder="Search places, temples, hills, beaches..." autocomplete="off" />
+      </form>
+      <button type="button" class="bento-filter-circle" id="bentoFavFilterBtn" title="Toggle Favorites only" aria-label="Favorites">♥</button>
+      <button type="button" class="bento-filter-circle" id="bentoThemeToggle" title="Toggle Dark/Light mode" aria-label="Toggle theme">
+        <span id="bentoThemeLabel" style="font-size:0.95rem;">🌙</span>
+      </button>
+      <a href="/explore" class="bento-filter-circle" title="Open advanced Explore filters" aria-label="Advanced filters">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+      </a>
+    </div>
+
+    <!-- Budget Slider + Region Selector -->
+    <div class="bento-controls-row">
+      <div class="bento-slider-wrap">
+        <span class="bento-price-label">₹10k</span>
+        <input type="range" id="bentoBudgetSlider" min="10000" max="170000" step="2000" value="170000" aria-label="Maximum trip budget in INR" />
+        <span class="bento-price-label" id="bentoBudgetVal">₹170k</span>
+      </div>
+      <select id="bentoRegionSelect" class="bento-region-select" aria-label="Filter by region">
+        <option value="all">Continent / Region</option>
+        {% for r in bento_regions %}
+          <option value="{{ r }}">{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Featured 3 Photo Destination Cards -->
+    <div class="bento-cards-grid" id="bentoFeaturedGrid">
+      {% for d in bento_destinations %}
+        <div class="bento-dest-card"
+             data-name="{{ d.name }}"
+             data-region="{{ d.region }}"
+             data-budget="{{ d.budget_inr }}"
+             data-search="{{ (d.name ~ ' ' ~ d.country ~ ' ' ~ d.state ~ ' ' ~ d.category ~ ' ' ~ d.region)|lower }}">
+          <a href="/planner?dest={{ d.name|urlencode }}&budget={{ d.budget_inr }}&prefs={{ d.prefs|urlencode }}&bg={{ d.image_url|urlencode }}"
+             class="bento-dest-photo"
+             title="Click to plan {{ d.name }} with this photo as background">
+            <img src="{{ d.image_url }}" alt="{{ d.name }}" loading="lazy" />
+          </a>
+          <button type="button"
+                  class="bento-heart-btn {% if d.name in user_favorites %}active{% endif %}"
+                  data-fav-dest="{{ d.name }}"
+                  aria-label="Save {{ d.name }} to favorites">
+            ♥
+          </button>
+          <a href="/planner?dest={{ d.name|urlencode }}&budget={{ d.budget_inr }}&prefs={{ d.prefs|urlencode }}&bg={{ d.image_url|urlencode }}"
+             class="bento-dest-info">
+            <div class="bento-dest-name">
+              <span aria-hidden="true">📍</span> {{ d.name }}
+            </div>
+            <div class="bento-dest-meta">
+              <span>₹{{ "{:,.0f}".format(d.daily_rate_inr) }} / day</span>
+              <span class="bento-star">{{ d.rating }} ★</span>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Middle Row: Hotels, Flights, Budget Ring, Must Go Places -->
+    <div class="bento-mid-grid">
+      <a href="/results#hotels" class="bento-tile bento-tile-hotels">
+        <span class="bento-tile-icon" aria-hidden="true">🛎️</span>
+        <strong>Hotels</strong>
+      </a>
+
+      <a href="/results#flights" class="bento-tile bento-tile-flights">
+        <span class="bento-tile-icon" aria-hidden="true">✈️</span>
+        <strong>Flights</strong>
+      </a>
+
+      <div class="bento-tile bento-tile-savings">
+        <div class="bento-ring-wrap">
+          <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="6"></circle>
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#8ea2ff" stroke-width="6" stroke-linecap="round"
+                    stroke-dasharray="122 201" transform="rotate(-90 40 40)"></circle>
+          </svg>
+          <div class="bento-ring-text">
+            <strong>₹{{ bento_budget_left_k }}k</strong>
+            <small>Left</small>
+          </div>
+        </div>
+        <span class="bento-ring-caption">Smart INR savings buffer!</span>
+      </div>
+
+      <a href="/explore" class="bento-tile bento-tile-mustgo">
+        <div class="bento-route-dot" aria-hidden="true">📍</div>
+        <svg class="bento-dashed-path" viewBox="0 0 180 44" fill="none" aria-hidden="true">
+          <path d="M12 10 C 48 40, 110 4, 172 34" stroke="rgba(17,24,39,0.5)" stroke-width="1.8" stroke-dasharray="4 4"/>
+        </svg>
+        <div class="bento-mustgo-text">
+          <strong>must go places</strong>
+          <span>View more &rarr;</span>
+        </div>
+      </a>
+    </div>
+
+    <!-- Bottom Row: Top Picks + Events Strip -->
+    <div class="bento-bottom-grid">
+      <div class="bento-panel bento-easy-card">
+        <div class="bento-panel-head">
+          <h4>top picks</h4>
+          <a href="/explore">View more</a>
+        </div>
+        <div class="bento-rank-list">
+          {% for p in bento_top_picks %}
+            <a href="/planner?dest={{ p.name|urlencode }}&budget={{ p.budget_inr }}&prefs={{ p.prefs|urlencode }}&bg={{ p.image_url|urlencode }}" class="bento-rank-item">
+              <span class="bento-rank-num">0{{ loop.index }}</span>
+              <img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy" />
+              <div class="bento-rank-info">
+                <strong>{{ p.name }}</strong>
+                <span>{{ p.rating }} ★</span>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="bento-panel bento-events-card">
+        <div class="bento-panel-head">
+          <h4>events &amp; festivals</h4>
+          <div class="bento-today-chip">Today <span>Dec 23</span></div>
+        </div>
+        <div class="bento-week-strip" aria-hidden="true">
+          <div><span>SAT</span><strong>19</strong></div>
+          <div><span>SUN</span><strong>20</strong></div>
+          <div><span>MON</span><strong>21</strong></div>
+          <div><span>TUE</span><strong>22</strong></div>
+          <div class="active"><span>WED</span><strong>23</strong></div>
+          <div><span>THU</span><strong>24</strong></div>
+          <div><span>FRI</span><strong>25</strong></div>
+          <div><span>SAT</span><strong>26</strong></div>
+        </div>
+        <div class="bento-events-grid">
+          <a href="/planner?dest=Goa&budget=20000&prefs=beaches,nightlife&bg=/static/images/goa-hero.jpg" class="bento-event-item">
+            <img src="/static/images/goa-hero.jpg" alt="Goa Festival" />
+            <div><strong>Sunburn Coast Week</strong><span>📍 Goa, India</span></div>
+          </a>
+          <a href="/planner?dest=Jaipur&budget=18000&prefs=heritage,food&bg=/static/images/jaipur.jpg" class="bento-event-item">
+            <img src="/static/images/jaipur.jpg" alt="Jaipur Heritage" />
+            <div><strong>Jaipur Lit &amp; Heritage</strong><span>📍 Rajasthan</span></div>
+          </a>
+          <a href="/planner?dest=Kerala&budget=25000&prefs=backwaters,nature&bg=/static/images/kerala.jpg" class="bento-event-item">
+            <img src="/static/images/kerala.jpg" alt="Kerala Backwaters" />
+            <div><strong>Kochi Biennale Art</strong><span>📍 Kerala</span></div>
+          </a>
+          <a href="/planner?dest=Manali&budget=22000&prefs=mountains,adventure&bg=/static/images/manali.jpg" class="bento-event-item">
+            <img src="/static/images/manali.jpg" alt="Manali Winter" />
+            <div><strong>Manali Winter Carnival</strong><span>📍 Himachal</span></div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Sidebar: User Profile + Calendar + Must-See List -->
+  <aside class="bento-right">
+    <div class="bento-profile-row">
+      <a href="{{ '/dashboard' if current_user else '/login' }}" class="bento-profile-link">
+        <span class="bento-avatar">{{ (current_user.name[:1]|upper) if current_user else 'G' }}</span>
+        <div>
+          <strong>{{ current_user.name if current_user else 'Guest Explorer' }}</strong>
+          <span>
+            {% if current_user %}
+              📍 {{ current_user.location }} &bull; Traveler
+            {% else %}
+              Click to Sign In
+            {% endif %}
+          </span>
+        </div>
+      </a>
+      <a href="/login" class="bento-bell" title="{{ 'Account / Switch User' if current_user else 'Sign In' }}" aria-label="Account">🔔</a>
+    </div>
+
+    <!-- Interactive Calendar Widget -->
+    <div class="bento-calendar" id="bentoCalendar">
+      <div class="bento-cal-head">
+        <button type="button" id="bentoCalPrev" aria-label="Previous month">&lsaquo;</button>
+        <strong id="bentoCalTitle">December 2026</strong>
+        <button type="button" id="bentoCalNext" aria-label="Next month">&rsaquo;</button>
+      </div>
+      <div class="bento-cal-dow">
+        <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+      </div>
+      <div class="bento-cal-days" id="bentoCalDays"></div>
+    </div>
+
+    <!-- Must-See Places List -->
+    <div class="bento-mustsee-list">
+      {% for item in bento_landmarks %}
+        <a href="/planner?dest={{ item.name|urlencode }}&budget={{ item.budget_inr }}&prefs={{ item.prefs|urlencode }}&bg={{ item.image_url|urlencode }}" class="bento-landmark-item">
+          <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy" />
+          <div class="bento-landmark-text">
+            <strong>{{ item.name }}</strong>
+            <span>📍 {{ item.country }}</span>
+          </div>
+          <span class="bento-star">{{ item.rating }} ★</span>
+        </a>
+      {% endfor %}
+    </div>
+  </aside>
+</div>

@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}Explore Temples, Hills, Beaches &amp; Famous Places – TripMate AI{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="section-tag">Global Travel Atlas</span>
+    <h1>Explore Places Worldwide</h1>
+    <p>Browse <strong>Temples</strong>, <strong>Hill Stations</strong>, <strong>Beaches</strong>, and <strong>Famous Places</strong> world-wise, country-wise, and state-wise. Click <strong>Ask AI</strong> on any card to open the side guide with full location details.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <!-- Filter Controls -->
+    <div class="card explore-controls">
+      <!-- Category Pills -->
+      <div class="category-tabs" role="tablist" aria-label="Destination category">
+        <button class="cat-btn active" type="button" data-category="all">✨ All Categories</button>
+        <button class="cat-btn" type="button" data-category="temples">🛕 Temples</button>
+        <button class="cat-btn" type="button" data-category="hills">⛰️ Hill Stations</button>
+        <button class="cat-btn" type="button" data-category="beaches">🏖️ Beaches</button>
+        <button class="cat-btn" type="button" data-category="famous">🏛️ Famous Places</button>
+      </div>
+
+      <!-- Scope Pills -->
+      <div class="scope-tabs" role="tablist" aria-label="Destination scope">
+        <button class="scope-btn active" type="button" data-scope="all">🌍 All Places ({{ total_count }})</button>
+        <button class="scope-btn" type="button" data-scope="world">✈️ World &amp; Countries</button>
+        <button class="scope-btn" type="button" data-scope="state">🇮🇳 India States</button>
+      </div>
+
+      <!-- Budget Exploration Level Pills (Low / Medium / High) -->
+      <div class="tier-filter-bar" role="group" aria-label="Budget exploration level">
+        <span class="tier-filter-label">Exploration Budget:</span>
+        <button type="button" class="tier-pill" data-tier="low">💚 Low (Main Place Only)</button>
+        <button type="button" class="tier-pill active" data-tier="medium">💛 Medium (Main + Surrounding Main)</button>
+        <button type="button" class="tier-pill" data-tier="high">🧡 High (Main + All Surrounding Places)</button>
+      </div>
+
+      <div class="explore-filters">
+        <div class="field">
+          <label for="expSearch">Search Place</label>
+          <input type="search" id="expSearch" placeholder="e.g., Tirupati, Goa, Manali, Tokyo..." />
+        </div>
+        <div class="field">
+          <label for="expRegion">World Region</label>
+          <select id="expRegion">
+            <option value="all">All Regions</option>
+            {% for r in facets.regions %}
+              <option value="{{ r }}">{{ r }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="expCountry">Country</label>
+          <select id="expCountry">
+            <option value="all">All Countries</option>
+            {% for c in facets.countries %}
+              <option value="{{ c }}">{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="expState">Indian State</label>
+          <select id="expState">
+            <option value="all">All States</option>
+            {% for s in facets.states %}
+              <option value="{{ s }}">{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="explore-meta-bar">
+        <span id="exploreCount">Showing <strong>{{ destinations|length }}</strong> destinations</span>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-accent btn-sm" id="openAiFromExplore">🤖 Open Side AI Guide</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="resetExploreBtn">Reset Filters</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Destination Atlas Grid -->
+    <div class="atlas-grid" id="atlasGrid">
+      {% for d in destinations %}
+        <article class="atlas-card"
+                 data-scope="{{ d.scope }}"
+                 data-category="{{ d.category }}"
+                 data-region="{{ d.region }}"
+                 data-country="{{ d.country }}"
+                 data-state="{{ d.state }}"
+                 data-name="{{ d.name }}"
+                 data-search="{{ (d.name ~ ' ' ~ d.country ~ ' ' ~ d.state ~ ' ' ~ d.region ~ ' ' ~ d.category ~ ' ' ~ d.tag ~ ' ' ~ d.description)|lower }}">
+          <a href="/planner?dest={{ d.name|urlencode }}&budget={{ d.budget_inr }}&prefs={{ d.prefs|urlencode }}&bg={{ d.image_url|urlencode }}"
+             class="atlas-cover"
+             title="Click to plan {{ d.name }} with this photo as your background">
+            <img src="{{ d.image_url }}" alt="{{ d.name }}" loading="lazy" />
+            <span class="atlas-cover-badge">{{ d.rating }} ★</span>
+          </a>
+          <div class="atlas-card-top">
+            <span class="atlas-emoji" aria-hidden="true">{{ d.emoji }}</span>
+            <div style="display:flex; gap:0.35rem; flex-wrap:wrap; justify-content:flex-end;">
+              <span class="atlas-cat {{ d.category }}">{{ d.category }}</span>
+              <span class="atlas-scope {{ d.scope }}">{{ 'World' if d.scope == 'world' else d.state }}</span>
+            </div>
+          </div>
+          <h3>{{ d.name }}</h3>
+          <div class="atlas-location">📍 {{ d.state }}, {{ d.country }} &bull; {{ d.region }}</div>
+          <p>{{ d.description }}</p>
+
+          <div class="atlas-details">
+            <div><strong>✈️ Airport:</strong> {{ d.nearest_airport }}</div>
+            <div><strong>🚆 Train:</strong> {{ d.nearest_station }}</div>
+            <div><strong>🚌 Bus:</strong> {{ d.nearest_bus }}</div>
+            {% if d.coordinates %}
+              <div><strong>🧭 Coords:</strong> {{ d.coordinates }}</div>
+            {% endif %}
+          </div>
+
+          <div class="atlas-surrounding" data-tier-low="{{ d.budget_tiers.low.places|join(' • ') }}"
+               data-tier-medium="{{ d.budget_tiers.medium.places|join(' • ') }}"
+               data-tier-high="{{ d.budget_tiers.high.places|join(' • ') }}"
+               data-price-low="₹{{ '{:,.0f}'.format(d.budget_tiers.low.estimated_inr) }}"
+               data-price-medium="₹{{ '{:,.0f}'.format(d.budget_tiers.medium.estimated_inr) }}"
+               data-price-high="₹{{ '{:,.0f}'.format(d.budget_tiers.high.estimated_inr) }}"
+               data-raw-low="{{ d.budget_tiers.low.estimated_inr }}"
+               data-raw-medium="{{ d.budget_tiers.medium.estimated_inr }}"
+               data-raw-high="{{ d.budget_tiers.high.estimated_inr }}">
+            <strong class="surr-heading">✨ AI Surrounding (<span class="surr-tier-name">Medium</span>):</strong>
+            <span class="surr-places">{{ d.budget_tiers.medium.places|join(' • ') }}</span>
+          </div>
+
+          <div class="atlas-tags">
+            <span class="atlas-chip">{{ d.tag }}</span>
+            <span class="atlas-chip">🗓️ {{ d.best_time }}</span>
+            <a href="{{ d.maps_url }}" target="_blank" rel="noopener noreferrer" class="atlas-chip map-link">🗺️ Maps &nearr;</a>
+          </div>
+
+          <div class="atlas-foot">
+            <div>
+              <strong class="atlas-price">₹{{ "{:,.0f}".format(d.budget_inr) }}</strong>
+              <small>{{ d.days }} days est.</small>
+            </div>
+            <div class="atlas-btn-row">
+              <button type="button" class="btn btn-outline btn-sm ask-ai-place-btn" data-place="{{ d.name }}">🤖 Explore &amp; AI</button>
+              <a href="/planner?dest={{ d.name|urlencode }}&budget={{ d.budget_inr }}&prefs={{ d.prefs|urlencode }}&bg={{ d.image_url|urlencode }}" class="btn btn-primary btn-sm plan-tier-link">Plan &rarr;</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="card empty-state" id="exploreEmpty" style="display: none;">
+      <div class="empty-icon">🗺️</div>
+      <h2>No Matching Destinations</h2>
+      <p>Try clearing a filter or searching for another temple, hill station, beach, or famous place.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const catBtns = document.querySelectorAll(".cat-btn");
+    const scopeBtns = document.querySelectorAll(".scope-btn");
+    const searchEl = document.getElementById("expSearch");
+    const regionEl = document.getElementById("expRegion");
+    const countryEl = document.getElementById("expCountry");
+    const stateEl = document.getElementById("expState");
+    const resetBtn = document.getElementById("resetExploreBtn");
+    const countEl = document.getElementById("exploreCount");
+    const emptyEl = document.getElementById("exploreEmpty");
+    const cards = Array.from(document.querySelectorAll(".atlas-card"));
+    let activeScope = "all";
+    let activeCategory = "all";
+
+    function applyFilters() {
+      const q = (searchEl.value || "").trim().toLowerCase();
+      const region = regionEl.value;
+      const country = countryEl.value;
+      const state = stateEl.value;
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const matchCat = activeCategory === "all" || card.dataset.category === activeCategory;
+        const matchScope = activeScope === "all" || card.dataset.scope === activeScope;
+        const matchRegion = region === "all" || card.dataset.region === region;
+        const matchCountry = country === "all" || card.dataset.country === country;
+        const matchState = state === "all" || card.dataset.state === state;
+        const matchSearch = !q || card.dataset.search.includes(q);
+        const show = matchCat && matchScope && matchRegion && matchCountry && matchState && matchSearch;
+        card.style.display = show ? "flex" : "none";
+        if (show) visible += 1;
+      });
+
+      countEl.innerHTML = `Showing <strong>${visible}</strong> destination${visible === 1 ? "" : "s"}`;
+      emptyEl.style.display = visible === 0 ? "block" : "none";
+    }
+
+    catBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        catBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCategory = btn.dataset.category;
+        applyFilters();
+      });
+    });
+
+    scopeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        scopeBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeScope = btn.dataset.scope;
+        if (activeScope === "world") stateEl.value = "all";
+        if (activeScope === "state") countryEl.value = "India";
+        if (activeScope === "all") countryEl.value = "all";
+        applyFilters();
+      });
+    });
+
+    [searchEl, regionEl, countryEl, stateEl].forEach((el) => {
+      el.addEventListener("input", applyFilters);
+      el.addEventListener("change", applyFilters);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      activeScope = "all";
+      activeCategory = "all";
+      catBtns.forEach((b) => b.classList.toggle("active", b.dataset.category === "all"));
+      scopeBtns.forEach((b) => b.classList.toggle("active", b.dataset.scope === "all"));
+      searchEl.value = "";
+      regionEl.value = "all";
+      countryEl.value = "all";
+      stateEl.value = "all";
+      applyFilters();
+    });
+
+    let activeTier = "medium";
+    const tierPills = document.querySelectorAll(".tier-pill");
+    const tierLabels = { low: "Low • Main Only", medium: "Medium • + Main", high: "High • + All" };
+
+    function applyTier(tier) {
+      activeTier = tier;
+      tierPills.forEach((p) => p.classList.toggle("active", p.dataset.tier === tier));
+      cards.forEach((card) => {
+        const box = card.querySelector(".atlas-surrounding");
+        const priceEl = card.querySelector(".atlas-price");
+        const planLink = card.querySelector(".plan-tier-link");
+        if (!box) return;
+        const tName = box.querySelector(".surr-tier-name");
+        const tPlaces = box.querySelector(".surr-places");
+        if (tName) tName.textContent = tierLabels[tier] || tier;
+        if (tPlaces) tPlaces.textContent = box.getAttribute(`data-tier-${tier}`) || "";
+        if (priceEl) priceEl.textContent = box.getAttribute(`data-price-${tier}`) || priceEl.textContent;
+        if (planLink) {
+          const rawAmt = box.getAttribute(`data-raw-${tier}`);
+          if (rawAmt) {
+            const url = new URL(planLink.href, window.location.origin);
+            url.searchParams.set("budget", rawAmt);
+            url.searchParams.set("tier", tier);
+            planLink.href = url.pathname + url.search;
+          }
+        }
+      });
+    }
+
+    tierPills.forEach((pill) => {
+      pill.addEventListener("click", () => applyTier(pill.dataset.tier));
+    });
+
+    // Clicking any card's title in Explore opens Side AI Guide with surrounding places; photo click opens Planner with that backdrop!
+    cards.forEach((card) => {
+      const titleEl = card.querySelector("h3");
+      if (titleEl) {
+        titleEl.style.cursor = "pointer";
+        titleEl.title = "Click to explore with AI surrounding places";
+        titleEl.addEventListener("click", () => {
+          if (window.openTripMateAssistant) {
+            window.openTripMateAssistant(card.dataset.name, activeTier);
+          }
+        });
+      }
+    });
+  });
+</script>
+{% endblock %}

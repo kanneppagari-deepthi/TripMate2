@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripMate AI – Single-Frame Hub</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 65% 60% at 15% 15%, rgba(20, 184, 166, 0.24), transparent 62%),
+        radial-gradient(ellipse 60% 55% at 85% 80%, rgba(249, 115, 22, 0.20), transparent 62%),
+        linear-gradient(160deg, #f3faf9 0%, #f9f5ee 50%, #eef4fa 100%);
+    }
+
+    #hubFrame {
+      width: 100%;
+      height: 100vh;
+      border: none;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <iframe id="hubFrame" src="/" title="TripMate AI"></iframe>
+
+  <script>
+    const frame = document.getElementById("hubFrame");
+    const initialHash = window.location.hash.replace(/^#/, "");
+    if (["/", "/dashboard", "/explore", "/planner", "/results", "/login", "/about", "/contact", "/docs", "/health"].includes(initialHash)) {
+      frame.src = initialHash;
+    }
+
+    frame.addEventListener("load", () => {
+      try {
+        const path = frame.contentWindow.location.pathname || "/";
+        history.replaceState(null, "", `#${path}`);
+      } catch (_e) {}
+    });
+  </script>
+</body>
+</html>

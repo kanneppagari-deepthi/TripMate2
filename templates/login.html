@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Sign In – TripMate AI{% endblock %}
+
+{% block content %}
+<section class="auth-stage auth-stage-centered" style="background-image: linear-gradient(135deg, rgba(7, 19, 34, 0.78) 0%, rgba(15, 41, 66, 0.68) 50%, rgba(7, 19, 34, 0.82) 100%), url('{{ auth_bg }}');">
+  <div class="auth-center-wrap">
+    <div class="auth-card auth-card-centered">
+      <div class="auth-card-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor"></polygon>
+          </svg>
+        </span>
+        <div>
+          <strong>TripMate <span class="accent">AI</span></strong>
+          <small>Smart Multi-Agent Travel Planner</small>
+        </div>
+      </div>
+
+      <div class="auth-tabs auth-tabs-2" role="tablist">
+        <button type="button" class="auth-tab {% if default_tab != 'register' %}active{% endif %}" data-auth-tab="userLoginPanel">Sign In</button>
+        <button type="button" class="auth-tab {% if default_tab == 'register' %}active{% endif %}" data-auth-tab="registerPanel">Create Account</button>
+      </div>
+
+      <!-- User Sign In -->
+      <div class="auth-panel {% if default_tab != 'register' %}active{% endif %}" id="userLoginPanel">
+        <h1>Welcome Back</h1>
+        <p class="auth-sub">Sign in to save favorite temples, beaches, hills &amp; trip plans.</p>
+        <form id="userLoginForm" class="auth-form">
+          <div class="field">
+            <label for="uEmail">Email Address</label>
+            <input type="email" id="uEmail" required placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="uPassword">Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="uPassword" required placeholder="Enter your password" autocomplete="current-password" />
+              <button type="button" class="pw-toggle" data-target="uPassword" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div id="userLoginError" class="inline-error" role="alert"></div>
+          <button type="submit" class="btn btn-accent btn-lg" style="width:100%;">Sign In &rarr;</button>
+        </form>
+
+        <div class="auth-demo-pill">
+          <span>Demo: <code>user@tripmate.ai</code> / <code>User@123</code></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="fillDemoUser">Quick Fill</button>
+        </div>
+      </div>
+
+      <!-- Register -->
+      <div class="auth-panel {% if default_tab == 'register' %}active{% endif %}" id="registerPanel">
+        <h1>Join TripMate AI</h1>
+        <p class="auth-sub">Create your free traveler account in seconds.</p>
+        <form id="registerForm" class="auth-form">
+          <div class="field">
+            <label for="rName">Full Name</label>
+            <input type="text" id="rName" required minlength="2" placeholder="Your full name" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="rEmail">Email Address</label>
+            <input type="email" id="rEmail" required placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="rLocation">Home City</label>
+            <input type="text" id="rLocation" value="Hyderabad, India" placeholder="e.g., Hyderabad, India" />
+          </div>
+          <div class="field">
+            <label for="rPassword">Password (min 6 chars)</label>
+            <div class="pw-wrap">
+              <input type="password" id="rPassword" required minlength="6" placeholder="Create a strong password" autocomplete="new-password" />
+              <button type="button" class="pw-toggle" data-target="rPassword" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div id="registerError" class="inline-error" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Create Free Account &rarr;</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const nextUrl = "{{ next_url }}";
+    const tabs = document.querySelectorAll(".auth-tab");
+    const panels = document.querySelectorAll(".auth-panel");
+
+    function switchTab(panelId) {
+      tabs.forEach((t) => t.classList.toggle("active", t.dataset.authTab === panelId));
+      panels.forEach((p) => p.classList.toggle("active", p.id === panelId));
+    }
+
+    tabs.forEach((t) => t.addEventListener("click", () => switchTab(t.dataset.authTab)));
+
+    document.querySelectorAll(".pw-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const inp = document.getElementById(btn.dataset.target);
+        if (!inp) return;
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        btn.textContent = show ? "🙈" : "👁";
+      });
+    });
+
+    document.getElementById("fillDemoUser")?.addEventListener("click", () => {
+      switchTab("userLoginPanel");
+      document.getElementById("uEmail").value = "user@tripmate.ai";
+      document.getElementById("uPassword").value = "User@123";
+    });
+
+    async function handleAuthSubmit(url, payload, errEl, fallbackRedirect) {
+      errEl.textContent = "";
+      try {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          errEl.textContent = data.detail || "Authentication failed.";
+          return;
+        }
+        window.location.href = fallbackRedirect;
+      } catch (_e) {
+        errEl.textContent = "Network error communicating with authentication server.";
+      }
+    }
+
+    document.getElementById("userLoginForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleAuthSubmit(
+        "/api/auth/login",
+        {
+          email: document.getElementById("uEmail").value.trim(),
+          password: document.getElementById("uPassword").value,
+        },
+        document.getElementById("userLoginError"),
+        nextUrl && nextUrl.startsWith("/") ? nextUrl : "/dashboard"
+      );
+    });
+
+    document.getElementById("registerForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleAuthSubmit(
+        "/api/auth/register",
+        {
+          name: document.getElementById("rName").value.trim(),
+          email: document.getElementById("rEmail").value.trim(),
+          location: document.getElementById("rLocation").value.trim(),
+          password: document.getElementById("rPassword").value,
+        },
+        document.getElementById("registerError"),
+        "/dashboard"
+      );
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}TripMate AI – Multi-Agent Travel Planner{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}?v=9" />
+</head>
+<body class="has-left-sidebar">
+  <!-- Mobile Top Header (< 960px only) -->
+  <div class="mobile-topbar">
+    <a href="/" class="brand sidebar-brand-link" aria-label="TripMate AI Home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor"></polygon>
+        </svg>
+      </span>
+      <span class="brand-text">TripMate <span class="accent">AI</span></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle sidebar navigation" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="sidebar-scrim" id="sidebarScrim"></div>
+
+  <!-- Fixed Vertical Left Navigation Toolbar (strict order: Login -> Dashboard -> Home -> Explore -> Plan a Trip -> ...) -->
+  <aside class="app-sidebar" id="appSidebar" aria-label="Primary vertical navigation">
+    <div class="sidebar-top">
+      <a href="/" class="sidebar-brand" aria-label="TripMate AI Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor"></polygon>
+          </svg>
+        </span>
+        <span class="sidebar-brand-text">TripMate <span class="sb-accent">AI</span></span>
+      </a>
+
+      <nav class="sidebar-nav" id="navLinks">
+        <a href="/login" class="sb-link {% if active_page == 'login' %}active{% endif %}">
+          <span class="sb-ico" aria-hidden="true">🔐</span>
+          <span>{% if current_user %}Account / Switch{% else %}Login{% endif %}</span>
+        </a>
+
+        <a href="/dashboard" class="sb-link {% if active_page == 'dashboard' %}active{% endif %}">
+          <span class="sb-ico" aria-hidden="true">▦</span>
+          <span>Dashboard</span>
+        </a>
+
+        <a href="/" class="sb-link {% if active_page == 'home' %}active{% endif %}">
+          <span class="sb-ico" aria-hidden="true">🏠</span>
+          <span>Home</span>
+        </a>
+
+        <a href="/explore" class="sb-link {% if active_page == 'explore' %}active{% endif %}">
+          <span class="sb-ico" aria-hidden="true">🧭</span>
+          <span>Explore Places</span>
+        </a>
+
+        <a href="/planner" class="sb-link sb-link-highlight {% if active_page == 'planner' %}active{% endif %}">
+          <span class="sb-ico" aria-hidden="true">✈️</span>
+          <span>Plan a Trip</span>
+        </a>
+
+        <a href="/results" class="sb-link {% if active_page == 'results' %}active{% endif %}">
+          <span class="sb-ico" aria-hidden="true">🎫</span>
+          <span>My Bookings &amp; Trips</span>
+        </a>
+
+        <a href="/about" class="sb-link {% if active_page == 'about' %}active{% endif %}">
+          <span class="sb-ico" aria-hidden="true">ℹ️</span>
+          <span>About</span>
+        </a>
+
+        <a href="/contact" class="sb-link {% if active_page == 'contact' %}active{% endif %}">
+          <span class="sb-ico" aria-hidden="true">💬</span>
+          <span>Contact</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="sidebar-bottom">
+      {% if current_user %}
+        <div class="sb-user-chip">
+          <span class="sb-user-avatar">{{ current_user.name[:1]|upper }}</span>
+          <div class="sb-user-meta">
+            <strong>{{ current_user.name }}</strong>
+            <small>Traveler</small>
+          </div>
+        </div>
+        <a href="/logout" class="sb-link">
+          <span class="sb-ico" aria-hidden="true">↪</span>
+          <span>Log Out</span>
+        </a>
+      {% else %}
+        <a href="/login" class="sb-link {% if active_page == 'login' %}active{% endif %}">
+          <span class="sb-ico" aria-hidden="true">🔐</span>
+          <span>Sign In / Register</span>
+        </a>
+      {% endif %}
+
+      <div class="sb-status">
+        <span class="sb-dot {% if db_connected %}live{% else %}mock{% endif %}"></span>
+        <span>{{ 'PostgreSQL Live' if db_connected else 'Demo Fallback Mode' }}</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Area -->
+  <div class="app-shell">
+    <main class="app-main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <div class="brand footer-brand">
+            <span class="brand-mark">TM</span>
+            <span class="brand-text">TripMate <span class="accent">AI</span></span>
+          </div>
+          <p class="footer-desc">
+            Intelligent multi-agent travel planning powered by FastAPI, LangGraph,
+            LangChain, Groq LLM, AviationStack, Tavily Search, and PostgreSQL.
+          </p>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/explore">Explore 51 Places</a></li>
+            <li><a href="/planner">Plan a Trip</a></li>
+            <li><a href="/results">My Bookings</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Account &amp; Docs</h4>
+          <ul>
+            <li><a href="/login">Traveler Login</a></li>
+            <li><a href="/about">Architecture &amp; Stack</a></li>
+            <li><a href="/contact">Contact &amp; Feedback</a></li>
+            <li><a href="/docs" target="_blank" rel="noopener">API Documentation</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>System Status</h4>
+          <div class="status-pill-group">
+            <span class="status-pill {% if db_connected %}live{% else %}mock{% endif %}">
+              DB: {{ 'PostgreSQL' if db_connected else 'In-Memory Fallback' }}
+            </span>
+            <span class="status-pill {% if integrations.groq_configured %}live{% else %}mock{% endif %}">
+              LLM: {{ 'Groq Live' if integrations.groq_configured else 'Mock Template' }}
+            </span>
+            <span class="status-pill {% if integrations.aviationstack_configured %}live{% else %}mock{% endif %}">
+              Flights: {{ 'AviationStack Live' if integrations.aviationstack_configured else 'Mock Adapter' }}
+            </span>
+            <span class="status-pill {% if integrations.tavily_configured %}live{% else %}mock{% endif %}">
+              Hotels: {{ 'Tavily Live' if integrations.tavily_configured else 'Mock Catalogue' }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="container footer-bottom">
+        <span>&copy; 2026 TripMate AI &mdash; Multi-Agent Travel Planning &amp; Recommendation System.</span>
+        <span class="footer-note">Demo-ready with transparent live/mock data labeling.</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Multi-Agent Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay" aria-hidden="true">
+    <div class="loading-card">
+      <div class="spinner-ring"></div>
+      <h3>Coordinating TripMate AI Agents...</h3>
+      <p id="loadingSubtitle">Initializing LangGraph workflow &amp; shared state</p>
+      <div class="agent-progress-list">
+        <div class="agent-step active" data-step="1">
+          <span class="step-dot"></span>
+          <span>Agent 1: Flight, Train &amp; Bus Agent</span>
+        </div>
+        <div class="agent-step" data-step="2">
+          <span class="step-dot"></span>
+          <span>Agent 2: Hotel Research Agent</span>
+        </div>
+        <div class="agent-step" data-step="3">
+          <span class="step-dot"></span>
+          <span>Agent 3: Itinerary Generation Agent</span>
+        </div>
+        <div class="agent-step" data-step="4">
+          <span class="step-dot"></span>
+          <span>Agent 4: Final Response &amp; Budget Agent</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Side AI Travel Assistant -->
+  <button type="button" class="ai-fab" id="aiFab" aria-label="Open TripMate AI Travel Assistant">
+    <span class="ai-fab-icon" aria-hidden="true">🤖</span>
+    <span class="ai-fab-label">AI Guide</span>
+  </button>
+
+  <aside class="ai-drawer" id="aiDrawer" aria-hidden="true" aria-label="TripMate AI Side Guide">
+    <div class="ai-drawer-head">
+      <div>
+        <strong>TripMate AI Guide</strong>
+        <span>Explore any temple, hill, beach or famous place</span>
+      </div>
+      <button type="button" class="ai-close-btn" id="aiCloseBtn" aria-label="Close AI Guide">&times;</button>
+    </div>
+
+    <div class="ai-quick-bar">
+      <button type="button" class="ai-chip" data-place="Tirupati Balaji">🛕 Tirupati</button>
+      <button type="button" class="ai-chip" data-place="Goa">🏖️ Goa</button>
+      <button type="button" class="ai-chip" data-place="Manali">⛰️ Manali</button>
+      <button type="button" class="ai-chip" data-place="Jaipur">🏰 Jaipur</button>
+      <button type="button" class="ai-chip" data-place="Bali">🌺 Bali</button>
+      <button type="button" class="ai-chip" data-place="Paris">🗼 Paris</button>
+    </div>
+
+    <div class="ai-tier-bar" role="group" aria-label="Budget Exploration Level">
+      <button type="button" class="ai-tier-btn" data-tier="low" title="Main place only">Low &bull; Main Only</button>
+      <button type="button" class="ai-tier-btn active" data-tier="medium" title="Main + surrounding main spots">Medium &bull; + Main</button>
+      <button type="button" class="ai-tier-btn" data-tier="high" title="Main + all surrounding places">High &bull; + All</button>
+    </div>
+
+    <div class="ai-messages" id="aiMessages">
+      <div class="ai-msg bot">
+        <p>Hi! I’m your <strong>side AI Travel Guide</strong>. Click <strong>Ask AI</strong> on any place card or type a destination below to see what it’s like, must-see spots, airport/train/bus transit, coordinates, and a Google Maps link.</p>
+      </div>
+    </div>
+
+    <form class="ai-input-row" id="aiAssistantForm">
+      <input type="text" id="aiInput" placeholder="Ask about a place (e.g., How is Tirupati?)" autocomplete="off" required />
+      <button type="submit" class="btn btn-accent btn-sm">Ask</button>
+    </form>
+  </aside>
+
+  <script src="{{ url_for('static', path='js/script.js') }}?v=7"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
